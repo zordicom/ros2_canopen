@@ -69,14 +69,25 @@ public:
     if (hasTarget())
     {
       int32_t target = getTarget();
+      bool is_acknowledged = (sw_ & MASK_Acknowledged) != 0;
+      bool target_changed = (target != last_target_);
+      bool new_point_set = cw.get(CW_NewPoint);
+
+      RCLCPP_INFO(
+        rclcpp::get_logger("ProfiledPositionMode"),
+        "[write] target=%d, last_target_=%.0f, sw_=0x%04X, ack=%d, changed=%d, new_point=%d",
+        target, last_target_, sw_, is_acknowledged, target_changed, new_point_set);
+
       if ((sw_ & MASK_Acknowledged) == 0 && target != last_target_)
       {
         if (cw.get(CW_NewPoint))
         {
+          RCLCPP_INFO(rclcpp::get_logger("ProfiledPositionMode"), "[write] Resetting CW_NewPoint");
           cw.reset(CW_NewPoint);  // reset if needed
         }
         else
         {
+          RCLCPP_INFO(rclcpp::get_logger("ProfiledPositionMode"), "[write] Writing target position %d to 0x607A", target);
           driver->universal_set_value(index, 0x0, target);
           cw.set(CW_NewPoint);
           last_target_ = target;
@@ -84,11 +95,16 @@ public:
       }
       else if (sw_ & MASK_Acknowledged)
       {
+        RCLCPP_DEBUG(rclcpp::get_logger("ProfiledPositionMode"), "[write] Target acknowledged, resetting CW_NewPoint");
         cw.reset(CW_NewPoint);
       }
       return true;
     }
-    return false;
+    else
+    {
+      RCLCPP_WARN(rclcpp::get_logger("ProfiledPositionMode"), "[write] No target available!");
+      return false;
+    }
   }
 };
 }  // namespace ros2_canopen

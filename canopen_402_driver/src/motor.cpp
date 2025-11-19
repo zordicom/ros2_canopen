@@ -24,9 +24,22 @@ bool Motor402::setTarget(double val)
   if (state_handler_.getState() == State402::Operation_Enable)
   {
     std::scoped_lock lock(mode_mutex_);
-    return selected_mode_ && selected_mode_->setTarget(val);
+    bool has_mode = (selected_mode_ != nullptr);
+    bool result = selected_mode_ && selected_mode_->setTarget(val);
+    RCLCPP_INFO(
+      rclcpp::get_logger("Motor402"),
+      "[setTarget] val=%.6f, isnan=%d, has_mode=%d, result=%d",
+      val, std::isnan(val), has_mode, result);
+    return result;
   }
-  return false;
+  else
+  {
+    RCLCPP_WARN(
+      rclcpp::get_logger("Motor402"),
+      "[setTarget] Not in Operation_Enable state, current_state=%d",
+      state_handler_.getState());
+    return false;
+  }
 }
 bool Motor402::isModeSupported(uint16_t mode)
 {
